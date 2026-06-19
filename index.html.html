@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flight Search Dashboard & Smart Link Generator</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --secondary: #10b981;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); padding: 40px 20px; display: flex; justify-content: center; }
+        .dashboard-container { max-width: 1000px; width: 100%; }
+        header { margin-bottom: 30px; text-align: center; }
+        header h1 { font-size: 2rem; color: var(--primary); margin-bottom: 8px; }
+        
+        .card { 
+            background: var(--card); 
+            border: 1px solid var(--border); 
+            border-radius: 12px; 
+            padding: 30px; 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); 
+            margin-bottom: 24px; 
+        }
+
+        .form-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); 
+            gap: 15px; 
+            margin-bottom: 20px; 
+        }
+
+        .input-group { display: flex; flex-direction: column; }
+        .input-group label { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; }
+        .input-group input, .input-group select { 
+            padding: 10px; 
+            border: 1px solid var(--border); 
+            border-radius: 6px; 
+            font-size: 0.95rem; 
+            outline: none; 
+        }
+        
+        .input-group input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+
+        .btn-submit { 
+            background: var(--primary); 
+            color: white; 
+            border: none; 
+            padding: 14px; 
+            font-weight: 600; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            width: 100%; 
+            transition: 0.2s; 
+        }
+        .btn-submit:hover { background: var(--primary-hover); }
+
+        .results-area { display: none; animation: slideUp 0.3s ease-out; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .link-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 20px; }
+        .engine-card { border: 1px solid var(--border); border-radius: 8px; padding: 20px; background: #fff; text-align: center; }
+        .engine-btn { 
+            display: block; 
+            margin-top: 15px; 
+            padding: 10px; 
+            background: var(--secondary); 
+            color: white; 
+            text-decoration: none; 
+            border-radius: 6px; 
+            font-weight: 600; 
+        }
+
+        .advisor-box { 
+            margin-top: 20px; 
+            background: #eff6ff; 
+            border-left: 4px solid var(--primary); 
+            padding: 15px; 
+            border-radius: 0 8px 8px 0; 
+            font-size: 0.9rem; 
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    <header>
+        <h1>Family Flight Link Generator</h1>
+        <p>Configure complete family passenger structures, then build deep-linked engine matrices.</p>
+    </header>
+
+    <div class="card">
+        <form onsubmit="generateLinks(event)">
+            <div class="form-grid">
+                <!-- Route Handling -->
+                <div class="input-group">
+                    <label>From (City/IATA)</label>
+                    <input type="text" id="origin" placeholder="e.g. JFK" list="airports" required>
+                </div>
+                <div class="input-group">
+                    <label>To (City/IATA)</label>
+                    <input type="text" id="destination" placeholder="e.g. LHR" list="airports" required>
+                </div>
+                <div class="input-group">
+                    <label>Depart</label>
+                    <input type="date" id="departDate" required>
+                </div>
+                <div class="input-group">
+                    <label>Return</label>
+                    <input type="date" id="returnDate" required>
+                </div>
+
+                <!-- Traveler Matrix Breakdown -->
+                <div class="input-group">
+                    <label>Adults (12+)</label>
+                    <select id="adults">
+                        <option value="1">1</option><option value="2">2</option>
+                        <option value="3">3</option><option value="4">4</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Children (2-11)</label>
+                    <select id="children">
+                        <option value="0">0</option><option value="1">1</option>
+                        <option value="2">2</option><option value="3">3</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Infants (<2)</label>
+                    <select id="infants">
+                        <option value="0">0</option><option value="1">1</option>
+                        <option value="2">2</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Class</label>
+                    <select id="cabin">
+                        <option value="economy">Economy</option>
+                        <option value="business">Business</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="btn-submit">Generate Multi-Passenger Links</button>
+        </form>
+    </div>
+
+    <!-- Global Autocomplete Dataset -->
+    <datalist id="airports">
+        <option value="ATL">Atlanta (ATL) - USA</option>
+        <option value="LAX">Los Angeles (LAX) - USA</option>
+        <option value="ORD">Chicago O'Hare (ORD) - USA</option>
+        <option value="DFW">Dallas/Fort Worth (DFW) - USA</option>
+        <option value="DEN">Denver (DEN) - USA</option>
+        <option value="JFK">New York (JFK) - USA</option>
+        <option value="EWR">Newark Liberty (EWR) - USA</option>
+        <option value="SFO">San Francisco (SFO) - USA</option>
+        <option value="MIA">Miami (MIA) - USA</option>
+        <option value="YYZ">Toronto Pearson (YYZ) - Canada</option>
+        <option value="LHR">London Heathrow (LHR) - UK</option>
+        <option value="CDG">Paris Charles de Gaulle (CDG) - France</option>
+        <option value="AMS">Amsterdam Schiphol (AMS) - Netherlands</option>
+        <option value="FRA">Frankfurt (FRA) - Germany</option>
+        <option value="MAD">Madrid Barajas (MAD) - Spain</option>
+        <option value="FCO">Rome Fiumicino (FCO) - Italy</option>
+        <option value="DXB">Dubai (DXB) - UAE</option>
+        <option value="SIN">Singapore Changi (SIN) - Singapore</option>
+        <option value="HND">Tokyo Haneda (HND) - Japan</option>
+        <option value="SYD">Sydney Kingsford Smith (SYD) - Australia</option>
+    </datalist>
+
+    <div id="results" class="results-area">
+        <div class="card">
+            <h3>Deep Search Results</h3>
+            <div class="link-grid">
+                <div class="engine-card">
+                    <strong>Google Flights</strong>
+                    <p style="font-size: 0.8rem; color: #666;">Official pricing and tracking.</p>
+                    <a id="googleLink" href="#" target="_blank" class="engine-btn" style="background:#4285F4">Open Google</a>
+                </div>
+                <div class="engine-card">
+                    <strong>Skyscanner</strong>
+                    <p style="font-size: 0.8rem; color: #666;">Best for budget OTAs.</p>
+                    <a id="skyscannerLink" href="#" target="_blank" class="engine-btn" style="background:#00b4d8">Open Skyscanner</a>
+                </div>
+                <div class="engine-card">
+                    <strong>Kayak</strong>
+                    <p style="font-size: 0.8rem; color: #666;">Includes "Hacker Fares".</p>
+                    <a id="kayakLink" href="#" target="_blank" class="engine-btn" style="background:#ff6900">Open Kayak</a>
+                </div>
+            </div>
+            <div class="advisor-box" id="advisor"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // System automatically generates default baseline targets mapping 45 days in advance
+    window.onload = function() {
+        const today = new Date();
+        const defaultDepart = new Date(today.getTime() + (45 * 24 * 60 * 60 * 1000));
+        const defaultReturn = new Date(defaultDepart.getTime() + (7 * 24 * 60 * 60 * 1000));
+        
+        document.getElementById('departDate').value = defaultDepart.toISOString().split('T')[0];
+        document.getElementById('returnDate').value = defaultReturn.toISOString().split('T')[0];
+    };
+
+    function generateLinks(e) {
+        e.preventDefault();
+        
+        // Isolate IATA codes 
+        const extractIATA = (str) => {
+            const match = str.match(/\b[A-Z]{3}\b/i);
+            return match ? match[0].toUpperCase() : str.substring(0, 3).toUpperCase();
+        };
+
+        const from = extractIATA(document.getElementById('origin').value.trim());
+        const to = extractIATA(document.getElementById('destination').value.trim());
+        const dDate = document.getElementById('departDate').value;
+        const rDate = document.getElementById('returnDate').value;
+        const cabin = document.getElementById('cabin').value;
+
+        // Retrieve Passenger Matrices
+        const adults = parseInt(document.getElementById('adults').value);
+        const children = parseInt(document.getElementById('children').value);
+        const infants = parseInt(document.getElementById('infants').value);
+        const totalPax = adults + children + infants;
+
+        // Convert dates for Skyscanner parameters (YYMMDD format)
+        const skyDep = dDate.substring(2).replace(/-/g,'');
+        const skyRet = rDate.substring(2).replace(/-/g,'');
+
+        // Build Engine Syntax Rules Individually
+        // Google Syntax: adults=A&children=C&infantsInLap=I
+        let googleParams = `adults=${adults}`;
+        if (children > 0) googleParams += `&children=${children}`;
+        if (infants > 0) googleParams += `&infantsInLap=${infants}`;
+        const google = `https://www.google.com/travel/flights?q=Flights%20to%20${to}%20from%20${from}%20on%20${dDate}%20through%20${rDate}%20${googleParams}`;
+
+        // Skyscanner Syntax: adults=A&children=C&infants=I (Note: Skyscanner triggers a downstream age-picker on receipt if children > 0)
+        let skyParams = `adults=${adults}`;
+        if (children > 0) skyParams += `&children=${children}`;
+        if (infants > 0) skyParams += `&infants=${infants}`;
+        const sky = `https://www.skyscanner.com/transport/flights/${from.toLowerCase()}/${to.toLowerCase()}/${skyDep}/${skyRet}/?${skyParams}&cabinclass=${cabin}`;
+
+        // Kayak Syntax: /adults-children-infants/ (e.g., /2adults/1children/1infants/)
+        let kayakPaxSegment = `${adults}adults`;
+        if (children > 0) kayakPaxSegment += `/${children}children`;
+        if (infants > 0) kayakPaxSegment += `/${infants}infants`;
+        const kayak = `https://www.kayak.com/flights/${from}-${to}/${dDate}/${rDate}/${kayakPaxSegment}?sort=price_a`;
+
+        // Pass directly to elements
+        document.getElementById('googleLink').href = google;
+        document.getElementById('skyscannerLink').href = sky;
+        document.getElementById('kayakLink').href = kayak;
+
+        // Family Strategic Analysis Block
+        const daysOut = Math.ceil((new Date(dDate) - new Date()) / (1000 * 60 * 60 * 24));
+        let advice = `<strong>Itinerary Blueprint:</strong> ${from} to ${to} for <strong>${totalPax} traveler(s)</strong> (${adults} A / ${children} C / ${infants} I). `;
+        
+        if (totalPax >= 4) {
+            advice += "👪 <strong>Group Travel Alert:</strong> Airlines often have limited seats left in their lowest fare brackets. Searching for 4+ passengers simultaneously means you might see a higher base tier price if there aren't enough 'cheap seats' left together. Consider checking 1 or 2 passengers on an alternate device to see if a baseline fare difference exists.";
+        } else if (daysOut < 21) {
+            advice += "⚠️ Volatility warning: Booking inside the 21-day window with children can quickly become expensive as seat availability tightens. Secure a path today.";
+        } else {
+            advice += "🎯 Ideal window active. Confirm options across our links to lock down optimal group seat blocks.";
+        }
+
+        document.getElementById('advisor').innerHTML = advice;
+        document.getElementById('results').style.display = 'block';
+    }
+</script>
+</body>
+</html>
